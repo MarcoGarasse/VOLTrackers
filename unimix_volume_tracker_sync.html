@@ -167,7 +167,7 @@ if(c){const ya=sum(c.a),yt_=sum(c.t);det=`<div class="card"><h2>${E(c.n)} <span 
 ${chart(c.t,c.g==='U'?c.a:c.a.map(()=>0),c.g==='V'?c.a:c.a.map(()=>0))}
 <div class="row"><button data-act="spread" data-id="${c.id}">Spread annual evenly over months</button><button data-act="sync" data-id="${c.id}">Set annual = sum of monthly</button><button data-act="stop" data-id="${c.id}">${c.x?'Mark active':'Mark stopped 🛑'}</button><button class="dng" data-act="del" data-id="${c.id}">${V.cf===c.id?'Click again to delete':'Delete client'}</button></div></div>`}
 return `<div class="row"><button class="${k==='t'?'on':''}" data-mx="t">Monthly targets</button><button class="${k==='a'?'on':''}" data-mx="a">Monthly actuals</button><button class="pri" data-add="1">+ Add client</button><span class="s">Edit any cell. Annual target is per client; totals roll up on the Dashboard.</span></div>
-<div class="card w"><table><tr><th>Client</th>${MN.map(n=>`<th>${n}</th>`).join('')}<th>Year</th><th>Annual target</th><th>YTD %</th></tr>${body}</table></div>${det}`}
+function closeM(){const m=document.querySelector('.mod-bg,.modal-bg,.modal');if(m)m.remove();}
 ffunction closeM(){const m=document.querySelector('.mod-bg,.modal-bg,.modal');if(m)m.remove();}
 function addM(){return modal(`<h2>Add client</h2><label>Client name</label><input id="n"><label>Client type</label><select id="g"><option value="U">Unimix client</option><option value="V" selected>VAP dep. client</option></select>
 <label>Plant</label><input id="p" list="pl"><datalist id="pl">${PL.map(x=>`<option>${x}</option>`).join('')}</datalist>
