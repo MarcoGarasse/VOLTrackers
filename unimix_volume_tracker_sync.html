@@ -46,7 +46,7 @@ const fresh=()=>norm(JSON.parse(JSON.stringify(SEEDSTATE)));
 let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 if(!S)S=fresh();
 const dump=()=>{S.years[S.y]=S.clients;return JSON.stringify({y:S.y,years:S.years})};
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxnkOb90-ZSW-ITWvHjFHeiSDS7UadjaKg2t6DCjdMaNHpNitnHUGwb9zdLK8kP8VZ1bA/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbygehI9dAKcwPs8TwwEp5VBIYtTIqa0zTzArrGGNsv6GNAHOpbpnaITbVhnq3dgJeDsLw/exec';
   let ST='off';
 const STL={off:'📱 This device only',ok:'• Online · synced',busy:'↻ Syncing...',slow:'⚠ Can\'t reach online data',ro:'👁 Read-only'};
 const stTag=()=>`<span class="tag" id="st" title="Online sync status">${STL[ST]}</span>`;
