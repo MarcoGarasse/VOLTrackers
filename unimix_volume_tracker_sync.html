@@ -89,6 +89,7 @@ async function pullGAS(){
 }
 
 const pushYear=()=>pushGAS();
+let hTm=null;
 const queue=()=>{clearTimeout(hTm);hTm=setTimeout(pushGAS,600)};
 async function syncAll(){await pushGAS()}
 function save(){try{localStorage.setItem(KEY,dump())}catch(e){}if(SA){SA=false;syncAll()}else queue()}
@@ -98,6 +99,7 @@ let SURL = GAS_URL;
 const HS = () => Boolean(SURL || GAS_URL);
 async function hPut(){await pushGAS()}
 async function hSync(){await pullGAS()}
+function modal(html){$('#mod').innerHTML=`<div class="mod" id="mbg"><div class="card">${html}</div></div>`;const bg=$('#mbg');if(bg)bg.addEventListener('click',e=>{if(e.target===bg)closeM()});}
 function startH(){setInterval(()=>{if(!document.hidden&&HS())pullGAS()},30000)}
 function syncM(){
   const cur=SURL||GAS_URL;
