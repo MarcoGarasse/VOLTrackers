@@ -46,36 +46,73 @@ const fresh=()=>norm(JSON.parse(JSON.stringify(SEEDSTATE)));
 let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 if(!S)S=fresh();
 const dump=()=>{S.years[S.y]=S.clients;return JSON.stringify({y:S.y,years:S.years})};
-let DB=null,YC=null,ST='off',LW={},first=true,pend=false,wtm=null,SA=false;
-const STL={off:'📱 This device only',ok:'● Online · synced',busy:'⟳ Syncing…',slow:'⚠ Can’t reach online data',ro:'👁 Read-only (not shared)',err:'⚠ Sync error'};
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxnkOb90-ZSW-ITWvHjFHeiSDS7UadjaKg2t6DCjdMaNHpNitnHUGwb9zdLK8kP8VZ1bA/exec';
+const STL={off:'📱 This device only',ok:'• Online · synced',busy:'↻ Syncing...',slow:'⚠ Can\'t reach online data',ro:'👁 Read-only'};
 const stTag=()=>`<span class="tag" id="st" title="Online sync status">${STL[ST]}</span>`;
 const setST=x=>{ST=x;const e=document.getElementById('st');if(e)e.outerHTML=stTag()};
 const yj=y=>JSON.stringify(S.years[y]);
-const pushYear=y=>{if(!YC)return Promise.resolve();const j=yj(y);if(LW[y]===j)return Promise.resolve();LW[y]=j;return YC.doc(String(y)).set({json:j,ts:Date.now()}).catch(e=>{delete LW[y];throw e})};
-const queue=()=>{if(HS()){hDirty=true;setST('busy');clearTimeout(hTm);hTm=setTimeout(hSync,600);return}if(!YC)return;setST('busy');clearTimeout(wtm);wtm=setTimeout(async()=>{try{S.years[S.y]=S.clients;await pushYear(S.y);setST('ok')}catch(e){setST(e&&e.code==='invalid_argument'?'ro':'err')}},500)};
-async function syncAll(){if(HS()){hDirty=true;return hSync()}if(!YC)return;try{setST('busy');S.years[S.y]=S.clients;const keep=ys();LW={};for(const y of keep)await pushYear(y);const rs=await YC.get();for(const d of rs.docs)if(!keep.includes(+d.id))await YC.doc(d.id).delete();setST('ok')}catch(e){setST('err')}}
-const save=()=>{try{localStorage.setItem(KEY,dump())}catch(e){}if(SA){SA=false;syncAll()}else queue()};
-function applyRemote(docs){let ch=false;for(const d of docs){const y=+d.id,v=d.data();if(!v||typeof v.json!=='string')continue;LW[y]=v.json;if(S.years[y]&&yj(y)===v.json)continue;try{S.years[y]=JSON.parse(v.json);ch=true}catch(e){}}
-if(!ch)return;S.years[S.y]=S.years[S.y]||S.clients;S=norm({y:S.y,years:S.years});try{localStorage.setItem(KEY,dump())}catch(e){}
-softRender()}
-function softRender(){const a=document.activeElement;if(a&&a.matches&&a.matches('#app input,.mod input,.mod select,.mod textarea'))pend=true;else render()}
-async function initSync(){try{if(!window.claude)return;DB=await claude.use('db');if(!DB)return;YC=DB.collection('years');setST('busy');
-const to=setTimeout(()=>{if(ST==='busy')setST('slow')},10000);
-YC.onSnapshot(async snap=>{if(snap.metadata.fromCache)return;clearTimeout(to);
-if(first){first=false;S.years[S.y]=S.clients;if(!snap.empty)applyRemote(snap.docs);
-try{for(const y of ys())if(!snap.docs.some(d=>+d.id===y))await pushYear(y);setST('ok')}catch(e){setST(e&&e.code==='invalid_argument'?'ro':'err')}return}
-applyRemote(snap.docChanges().filter(c=>c.type!=='removed').map(c=>c.doc));if(ST!=='err'&&ST!=='ro')setST('ok')},e=>setST(e&&e.code==='revoked'?'off':'err'))}catch(e){setST('off')}}
-let SURL='';try{SURL=localStorage.getItem('unimix_sync_url')||''}catch(e){}
-let hDirty=false,hTm=null,hBusy=false,hLast='',hPoll=null;
-const HS=()=>!window.claude&&!!SURL;
-async function hGet(){const r=await fetch(SURL,{cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error(r.status);const t=await r.text();if(!t||t==='null')return null;const o=JSON.parse(t);return o&&typeof o.v==='string'?o:null}
-async function hPut(){S.years[S.y]=S.clients;const v=JSON.stringify({years:S.years});hDirty=false;const r=await fetch(SURL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({v,ts:Date.now()})});if(!r.ok){hDirty=true;throw new Error(r.status)}hLast=v}
-async function hSync(){if(!HS()||hBusy)return;hBusy=true;try{setST('busy');if(hDirty)await hPut();else{const o=await hGet();if(!o)await hPut();else if(o.v!==hLast){S.years[S.y]=S.clients;if(JSON.stringify({years:S.years})!==o.v){S=norm({y:S.y,years:JSON.parse(o.v).years});try{localStorage.setItem(KEY,dump())}catch(e){}softRender()}hLast=o.v}}setST('ok')}catch(e){setST('err')}hBusy=false}
-function startH(){if(hPoll||!HS())return;hPoll=setInterval(hSync,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)hSync()});setST('busy');hSync()}
-function syncM(){modal('<h2>Online sync</h2>'+(SURL?`<div class="s">Connected. Use this same address on your other devices (phone app and computer) to share the data:</div><textarea id="su" readonly style="height:70px">${E(SURL)}</textarea><div class="row" style="margin-top:10px"><button class="pri" data-act="now">Sync now</button><button class="dng" data-act="disc">Disconnect</button><button data-act="close">Close</button></div>`:`<div class="s">Keep the same data on your phone and computer. Create free online storage once here, then paste its address on your other devices.</div><div class="row" style="margin:10px 0"><button class="pri" data-act="mkblob">Create online storage</button></div><label>Or paste an existing sync address</label><input id="su" placeholder="https://…"><div class="row" style="margin-top:10px"><button data-act="conn">Connect</button><button data-act="close">Close</button></div>`)+'<div id="er" class="bad s"></div><div class="s" style="margin-top:8px">Anyone who has the address can read and change the data, so keep it private.</div>')}
-async function connectU(u){const er=document.getElementById('er');if(!/^https:\/\//.test(u)){if(er)er.textContent='Enter a valid https:// address.';return}SURL=u;try{localStorage.setItem('unimix_sync_url',u)}catch(e){}hLast='';hDirty=false;startH();syncM()}
-async function mkBlob(){const er=document.getElementById('er');try{er.textContent='Creating…';S.years[S.y]=S.clients;const r=await fetch('https://jsonblob.com/api/jsonBlob',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({v:JSON.stringify({years:S.years}),ts:Date.now()})});let u=r.headers.get('Location');if(!r.ok||!u)throw 0;u=u.replace(/^http:/,'https:');await connectU(u)}catch(e){const x=document.getElementById('er');if(x)x.textContent='Could not create online storage. Check the internet connection, or paste a sync address from another device.'}}
-document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{const a=document.activeElement;if(pend&&!(a&&a.matches&&a.matches('#app input,.mod input,.mod select,.mod textarea'))){pend=false;render()}},50)});
+
+async function pushGAS(){
+  if(!GAS_URL||GAS_URL.includes('PASTE_YOUR'))return;
+  setST('busy');
+  try{
+    const res=await fetch(GAS_URL,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:dump()
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    setST('ok');
+  }catch(e){
+    setST('slow');
+  }
+}
+
+async function pullGAS(){
+  if(!GAS_URL||GAS_URL.includes('PASTE_YOUR'))return;
+  setST('busy');
+  try{
+    const res=await fetch(GAS_URL+'?t='+Date.now(),{method:'GET'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(data&&data.years){
+      S=norm({y:data.y||S.y,years:data.years});
+      S.clients=S.years[S.y]||S.clients||{};
+      try{localStorage.setItem(KEY,dump())}catch(e){}
+      if(typeof softRender==='function')softRender();
+    }
+    setST('ok');
+  }catch(e){
+    setST('slow');
+  }
+}
+
+const pushYear=()=>pushGAS();
+const queue=()=>{clearTimeout(hTm);hTm=setTimeout(pushGAS,600)};
+async function syncAll(){await pushGAS()}
+function save(){try{localStorage.setItem(KEY,dump())}catch(e){}if(SA){SA=false;syncAll()}else queue()}
+function applyRemote(d){if(!d||!d.years)return;S=norm(d);try{localStorage.setItem(KEY,dump())}catch(e){}if(typeof softRender==='function')softRender()}
+async function initSync(){await pullGAS()}
+let SURL = GAS_URL;
+const HS = () => Boolean(SURL || GAS_URL);
+async function hPut(){await pushGAS()}
+async function hSync(){await pullGAS()}
+function startH(){setInterval(()=>{if(!document.hidden&&HS())pullGAS()},30000)}
+function syncM(){
+  const cur=SURL||GAS_URL;
+  modal('<h2>Online sync</h2><div class="s">Connected to Google Sheets via Apps Script. Use the same app URL on phone and computer.</div><label class="lbl">Apps Script Web App URL</label><input id="su" class="inp" value="'+cur+'" placeholder="https://script.google.com/macros/s/.../exec"><div id="er" class="err"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" onclick="closeM()">Close</button><button class="btn pri" onclick="connectU(document.getElementById(\'su\').value)">Save & Sync</button></div>');
+}
+async function connectU(u){
+  const er=document.getElementById('er');
+  const val=(u||'').trim();
+  if(!/^https:\/\/.+/.test(val)){if(er)er.textContent='Enter a valid https:// URL';return;}
+  SURL=val;
+  try{localStorage.setItem('unimix_sync_url',val)}catch(e){}
+  closeM();
+  await syncAll();
+  await pullGAS();
+}
+async function mkBlob(){await connectU(GAS_URL)}document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{const a=document.activeElement;if(pend&&!(a&&a.matches&&a.matches('#app input,.mod input,.mod select,.mod textarea'))){pend=false;render()}},50)});
 const ys=()=>Object.keys(S.years).map(Number).sort();
 const yearSel=()=>`<select data-yr="1" style="padding:6px;border:1px solid var(--bd);border-radius:8px;background:var(--card)">${ys().map(y=>`<option ${y===S.y?'selected':''}>${y}</option>`).join('')}</select><button data-act="addy">+ Year</button>`;
 const now=new Date(),defM=y=>y===now.getFullYear()?now.getMonth():y<now.getFullYear()?11:0;let V={view:'dash',m:defM(S.y),sel:null,mx:'t',cf:0};
